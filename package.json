@@ -1,0 +1,8 @@
+{
+  "name": "rincon-tranquilo",
+  "version": "1.0.0",
+  "description": "Sitio terapéutico con minijuegos para niños",
+  "dependencies": {
+    "pusher": "^5.2.0"
+  }
+}

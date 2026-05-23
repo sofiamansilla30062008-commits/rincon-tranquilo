@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Rincón Tranquilo</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700&family=Baloo+2:wght@400;600&display=swap" rel="stylesheet"/>
+  <!-- Pusher SDK -->
+  <script src="https://js.pusher.com/8.2.0/pusher.min.js"></script>
+</head>
+<body>
+
+  <!-- ===== BIENVENIDA ===== -->
+  <div id="welcome-screen" class="screen active">
+    <div class="welcome-bg">
+      <div class="cloud cloud-1"></div>
+      <div class="cloud cloud-2"></div>
+      <div class="cloud cloud-3"></div>
+    </div>
+    <div class="welcome-content">
+      <div class="logo-wrap">
+        <div class="logo-icon">🌿</div>
+        <h1 class="site-title">Rincón Tranquilo</h1>
+        <p class="site-sub">Un lugar solo para ti</p>
+      </div>
+      <p class="welcome-msg">¿Cómo quieres jugar hoy?</p>
+      <div class="mode-buttons">
+        <button class="btn-mode" onclick="goTo('menu-screen')">
+          <span class="mode-icon">🧒</span>
+          <span class="mode-label">Individual</span>
+          <span class="mode-desc">Juega solo a tu ritmo</span>
+        </button>
+        <button class="btn-mode btn-mode-multi" onclick="goTo('multi-lobby')">
+          <span class="mode-icon">👫</span>
+          <span class="mode-label">Multijugador</span>
+          <span class="mode-desc">Juega con hasta 4 amigos</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== LOBBY MULTIJUGADOR ===== -->
+  <div id="multi-lobby" class="screen">
+    <div class="welcome-bg">
+      <div class="cloud cloud-1"></div>
+      <div class="cloud cloud-2"></div>
+    </div>
+    <div class="welcome-content">
+      <button class="btn-back-abs" onclick="goTo('welcome-screen')">← Volver</button>
+      <div class="logo-wrap">
+        <div class="logo-icon">👫</div>
+        <h1 class="site-title">Multijugador</h1>
+        <p class="site-sub">Juega con tus amigos</p>
+      </div>
+
+      <!-- Paso 1: nombre -->
+      <div id="lobby-step-name" class="lobby-step">
+        <p class="game-hint">¿Cómo te llamas?</p>
+        <input id="player-name-input" class="lobby-input" type="text" maxlength="12" placeholder="Tu nombre..." />
+        <button class="btn-enter" onclick="lobbyNext()">Continuar →</button>
+      </div>
+
+      <!-- Paso 2: crear o unirse -->
+      <div id="lobby-step-choice" class="lobby-step hidden">
+        <p class="game-hint">¿Quieres crear una sala o unirte?</p>
+        <div class="mode-buttons">
+          <button class="btn-mode" onclick="createRoom()">
+            <span class="mode-icon">🏠</span>
+            <span class="mode-label">Crear Sala</span>
+            <span class="mode-desc">Tú eliges el juego</span>
+          </button>
+          <button class="btn-mode" onclick="showJoinRoom()">
+            <span class="mode-icon">🔑</span>
+            <span class="mode-label">Unirse</span>
+            <span class="mode-desc">Ingresa el código</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Paso 3: unirse con código -->
+      <div id="lobby-step-join" class="lobby-step hidden">
+        <p class="game-hint">Ingresa el código de la sala</p>
+        <input id="room-code-input" class="lobby-input lobby-input-code" type="text" maxlength="6" placeholder="Ej: ABC123" style="text-transform:uppercase"/>
+        <div style="display:flex;gap:12px;justify-content:center">
+          <button class="btn-back" onclick="showStep('lobby-step-choice')">← Atrás</button>
+          <button class="btn-enter" onclick="joinRoom()">Unirse →</button>
+        </div>
+      </div>
+
+      <!-- Paso 4: sala de espera -->
+      <div id="lobby-step-waiting" class="lobby-step hidden">
+        <div class="room-code-display">
+          <span class="room-code-label">Código de sala</span>
+          <span id="room-code-show" class="room-code-value">------</span>
+          <button class="btn-copy" onclick="copyCode()">📋 Copiar</button>
+        </div>
+        <p class="game-hint">Comparte el código con tus amigos</p>
+        <div id="players-list" class="players-list"></div>
+        <p id="waiting-status" class="waiting-status">Esperando jugadores… (1/4)</p>
+        <div id="game-select-wrap" class="hidden">
+          <p class="game-hint" style="margin-top:8px">Elige el juego:</p>
+          <div class="mini-game-select">
+            <button class="btn-game-sel" onclick="selectMultiGame('memory')">🐾 Memoria</button>
+            <button class="btn-game-sel" onclick="selectMultiGame('soup')">🔠 Sopa de Letras</button>
+          </div>
+        </div>
+        <p id="lobby-error" class="lobby-error hidden"></p>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===== MARCADOR MULTIJUGADOR (overlay) ===== -->
+  <div id="multi-hud" class="multi-hud hidden">
+    <div id="hud-players"></div>
+    <div id="hud-turn"></div>
+  </div>
+
+  <!-- ===== FIN DE PARTIDA (overlay) ===== -->
+  <div id="end-screen" class="end-screen hidden">
+    <div class="end-card">
+      <div class="end-trophy">🏆</div>
+      <h2 id="end-title">¡Terminó el juego!</h2>
+      <div id="end-scores"></div>
+      <button class="btn-enter" onclick="backToLobby()">Jugar de nuevo</button>
+      <button class="btn-back" style="margin-top:8px" onclick="goTo('welcome-screen')">Salir</button>
+    </div>
+  </div>
+
+  <!-- ===== MENÚ INDIVIDUAL ===== -->
+  <div id="menu-screen" class="screen">
+    <header class="top-bar">
+      <button class="btn-back" onclick="goTo('welcome-screen')">← Inicio</button>
+      <span class="top-logo">🌿 Rincón Tranquilo</span>
+      <span></span>
+    </header>
+    <main class="menu-grid">
+      <h2 class="menu-title">¿Con qué quieres jugar hoy?</h2>
+      <div class="cards-wrap">
+        <div class="game-card" onclick="goTo('puzzle-screen')">
+          <div class="card-icon">🧩</div>
+          <div class="card-info"><h3>Rompecabezas</h3><p>Arma la imagen pieza a pieza</p></div>
+        </div>
+        <div class="game-card" onclick="goTo('memory-screen')">
+          <div class="card-icon">🐾</div>
+          <div class="card-info"><h3>Memoria</h3><p>Encuentra las parejas escondidas</p></div>
+        </div>
+        <div class="game-card" onclick="goTo('color-screen')">
+          <div class="card-icon">🎨</div>
+          <div class="card-info"><h3>Colorear</h3><p>Dale color a tu animalito favorito</p></div>
+        </div>
+        <div class="game-card" onclick="goTo('soup-screen')">
+          <div class="card-icon">🔠</div>
+          <div class="card-info"><h3>Sopa de Letras</h3><p>Busca palabras escondidas</p></div>
+        </div>
+        <div class="game-card" onclick="goTo('breath-screen')">
+          <div class="card-icon">🌬️</div>
+          <div class="card-info"><h3>Respira Conmigo</h3><p>Un ejercicio para estar tranquilo</p></div>
+        </div>
+        <div class="game-card" onclick="goTo('draw-screen')">
+          <div class="card-icon">✏️</div>
+          <div class="card-info"><h3>Dibujo Libre</h3><p>Dibuja lo que quieras</p></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===== ROMPECABEZAS ===== -->
+  <div id="puzzle-screen" class="screen game-screen">
+    <div class="game-header">
+      <button class="btn-back" onclick="goTo('menu-screen')">← Volver</button>
+      <h2>🧩 Rompecabezas</h2>
+      <button class="btn-action" onclick="initPuzzle()">Reiniciar</button>
+    </div>
+    <div class="game-body center-col">
+      <p class="game-hint">Arrastra cada pieza a su lugar correcto.</p>
+      <div id="puzzle-board"></div>
+      <div id="puzzle-pieces"></div>
+      <p id="puzzle-msg" class="success-msg hidden">¡Lo lograste! 🌟</p>
+    </div>
+  </div>
+
+  <!-- ===== MEMORIA ===== -->
+  <div id="memory-screen" class="screen game-screen">
+    <div class="game-header">
+      <button class="btn-back" onclick="multiMode ? endMultiGame() : goTo('menu-screen')">← Volver</button>
+      <h2>🐾 Memoria</h2>
+      <button class="btn-action" onclick="initMemory()">Reiniciar</button>
+    </div>
+    <div class="game-body center-col">
+      <p class="game-hint">Encuentra todas las parejas.</p>
+      <div id="memory-grid"></div>
+      <p id="memory-msg" class="success-msg hidden">¡Excelente memoria! 🌟</p>
+    </div>
+  </div>
+
+  <!-- ===== COLOREAR ===== -->
+  <div id="color-screen" class="screen game-screen">
+    <div class="game-header">
+      <button class="btn-back" onclick="goTo('menu-screen')">← Volver</button>
+      <h2>🎨 Colorear</h2>
+      <button class="btn-action" onclick="clearColoring()">Limpiar</button>
+    </div>
+    <div class="game-body center-col">
+      <p class="game-hint">Elige un color y haz clic en cada parte del dibujo.</p>
+      <div id="color-palette"></div>
+      <svg id="coloring-svg" viewBox="0 0 340 300" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </div>
+
+  <!-- ===== SOPA DE LETRAS ===== -->
+  <div id="soup-screen" class="screen game-screen">
+    <div class="game-header">
+      <button class="btn-back" onclick="multiMode ? endMultiGame() : goTo('menu-screen')">← Volver</button>
+      <h2>🔠 Sopa de Letras</h2>
+      <button class="btn-action" onclick="initSoup()">Nueva</button>
+    </div>
+    <div class="game-body center-col">
+      <p class="game-hint">Encuentra las palabras de la lista.</p>
+      <div id="word-list"></div>
+      <div id="soup-grid"></div>
+      <p id="soup-msg" class="success-msg hidden">¡Encontraste todo! 🌟</p>
+    </div>
+  </div>
+
+  <!-- ===== RESPIRACIÓN ===== -->
+  <div id="breath-screen" class="screen game-screen">
+    <div class="game-header">
+      <button class="btn-back" onclick="goTo('menu-screen')">← Volver</button>
+      <h2>🌬️ Respira Conmigo</h2>
+      <span></span>
+    </div>
+    <div class="game-body center-col">
+      <p class="game-hint">Sigue el círculo con tu respiración.</p>
+      <div id="breath-circle"><span id="breath-text">Inhala</span></div>
+      <button class="btn-action" id="breath-btn" onclick="toggleBreath()">Comenzar</button>
+    </div>
+  </div>
+
+  <!-- ===== DIBUJO LIBRE ===== -->
+  <div id="draw-screen" class="screen game-screen">
+    <div class="game-header">
+      <button class="btn-back" onclick="goTo('menu-screen')">← Volver</button>
+      <h2>✏️ Dibujo Libre</h2>
+      <button class="btn-action" onclick="clearCanvas()">Limpiar</button>
+    </div>
+    <div class="game-body center-col">
+      <p class="game-hint">Dibuja lo que quieras aquí.</p>
+      <div id="draw-palette"></div>
+      <div id="draw-sizes"></div>
+      <canvas id="draw-canvas"></canvas>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
